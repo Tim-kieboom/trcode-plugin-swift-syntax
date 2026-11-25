@@ -1,0 +1,360 @@
+id = "swift-syntax"
+name = "Swift"
+version = "0.0.1"
+abi = "1.12"
+# A language and nothing else: no module of its own and no pane. The grammar is the file the
+# installer downloads and checks.
+
+[language]
+name = "Swift"
+grammar = "swift.wasm"
+extensions = ["swift"]
+comment = "//"
+# The query is the grammar's own (queries/highlights.scm of https://github.com/alex-pinkus/tree-sitter-swift, 0.7.4 (171fa3b)).
+# The patterns are in the opposite order of the grammar's file: TerminalCode takes the first of two
+# patterns on the same text, and that file is written for the last (as Neovim and Zed take it).
+highlights = '''
+(type_arguments
+  [
+    "<"
+    ">"
+  ] @punctuation.bracket)
+
+[
+  "+"
+  "-"
+  "*"
+  "/"
+  "%"
+  "="
+  "+="
+  "-="
+  "*="
+  "/="
+  "<"
+  ">"
+  "<<"
+  ">>"
+  "<="
+  ">="
+  "++"
+  "--"
+  "^"
+  "&"
+  "&&"
+  "|"
+  "||"
+  "~"
+  "%="
+  "!="
+  "!=="
+  "=="
+  "==="
+  "?"
+  "??"
+  "->"
+  "..<"
+  "..."
+  (bang)
+] @operator
+
+; Operators
+(custom_operator) @operator
+
+; Regex literals
+(regex_literal) @string.regexp
+
+(wildcard_pattern) @character.special
+
+(nil_literal) @constant.builtin
+
+(boolean_literal) @boolean
+
+(real_literal) @number.float
+
+; Basic literals
+[
+  (integer_literal)
+  (hex_literal)
+  (oct_literal)
+  (bin_literal)
+] @number
+
+; Lambda literals
+(lambda_literal
+  "in" @keyword.operator)
+
+[
+  "\""
+  "\"\"\""
+] @string
+
+(raw_str_interpolation
+  [
+    (raw_str_interpolation_start)
+    ")"
+  ] @punctuation.special)
+
+(multi_line_string_literal
+  [
+    "\\("
+    ")"
+  ] @punctuation.special)
+
+(line_string_literal
+  [
+    "\\("
+    ")"
+  ] @punctuation.special)
+
+(raw_str_end_part) @string
+
+(raw_str_part) @string
+
+(multi_line_str_text) @string
+
+(str_escaped_char) @string.escape
+
+; String literals
+(line_str_text) @string
+
+((multiline_comment) @comment.documentation
+  (#match? @comment.documentation "^/[*][*][^*].*[*]/$"))
+
+((comment) @comment.documentation
+  (#match? @comment.documentation "^///$"))
+
+((comment) @comment.documentation
+  (#match? @comment.documentation "^///[^/]"))
+
+; Comments
+[
+  (comment)
+  (multiline_comment)
+] @comment @spell
+
+(statement_label) @label
+
+[
+  (try_operator)
+  "do"
+  (throw_keyword)
+  (catch_keyword)
+] @keyword.exception
+
+(ternary_expression
+  [
+    "?"
+    ":"
+  ] @keyword.conditional.ternary)
+
+"return" @keyword.return
+
+(switch_entry
+  (default_keyword) @keyword)
+
+(switch_entry
+  "fallthrough" @keyword)
+
+(switch_entry
+  "case" @keyword)
+
+(switch_statement
+  "switch" @keyword.conditional)
+
+(if_statement
+  "if" @keyword.conditional)
+
+(guard_statement
+  "guard" @keyword.conditional)
+
+[
+  "while"
+  "repeat"
+  "continue"
+  "break"
+] @keyword.repeat
+
+(for_statement
+  "in" @keyword.repeat)
+
+; Statements
+(for_statement
+  "for" @keyword.repeat)
+
+(special_literal) @constant.macro
+
+; See https://docs.swift.org/swift-book/documentation/the-swift-programming-language/lexicalstructure/#Keywords-and-Punctuation
+[
+  (diagnostic)
+  (availability_condition)
+  (playground_literal)
+  (key_path_string_expression)
+  (selector_expression)
+  (external_macro_definition)
+] @function.macro
+
+(directive) @keyword.directive
+
+; .foo()
+
+((navigation_expression
+  (simple_identifier) @type) ; SomeType.method(): highlight SomeType as a type
+  (#match? @type "^[A-Z]"))
+
+(call_expression
+  (prefix_expression
+    (simple_identifier) @function.call))
+
+; foo()
+
+(call_expression
+  ; foo.bar.baz(): highlight the baz()
+  (navigation_expression
+    (navigation_suffix
+      (simple_identifier) @function.call)))
+
+; Function calls
+(call_expression
+  (simple_identifier) @function.call)
+
+(modifiers
+  (attribute
+    "@" @attribute
+    (user_type
+      (type_identifier) @attribute)))
+
+(enum_entry
+  "case" @keyword)
+
+(import_declaration
+  "import" @keyword.import)
+
+(value_argument
+  name: (value_argument_label
+    (simple_identifier) @variable.member))
+
+(navigation_expression
+  (navigation_suffix
+    (simple_identifier) @variable.member))
+
+(protocol_property_declaration
+  (pattern
+    (simple_identifier) @variable.member))
+
+(class_body
+  (property_declaration
+    (pattern
+      (simple_identifier) @variable.member)))
+
+(shebang_line) @keyword.directive
+
+(unsafe_expression
+  "unsafe" @keyword)
+
+[
+  "async"
+  "await"
+] @keyword.coroutine
+
+[
+  "enum"
+  "struct"
+  "class"
+  "typealias"
+] @keyword.type
+
+[
+  "protocol"
+  "extension"
+  "indirect"
+  "nonisolated"
+  "override"
+  "convenience"
+  "required"
+  "some"
+  "any"
+  "weak"
+  "unowned"
+  "didSet"
+  "willSet"
+  "subscript"
+  "let"
+  "var"
+  (throws)
+  (where_keyword)
+  (getter_specifier)
+  (setter_specifier)
+  (modify_specifier)
+  (else)
+  (as_operator)
+] @keyword
+
+(equality_constraint
+  (identifier
+    (simple_identifier) @variable.parameter))
+
+(inheritance_constraint
+  (identifier
+    (simple_identifier) @variable.parameter))
+
+(type_parameter
+  (type_identifier) @variable.parameter)
+
+(parameter
+  name: (simple_identifier) @variable.parameter)
+
+(parameter
+  external_name: (simple_identifier) @variable.parameter)
+
+(init_declaration
+  "init" @constructor)
+
+(protocol_function_declaration
+  name: (simple_identifier) @function.method)
+
+(function_declaration
+  (simple_identifier) @function.method)
+
+(simple_identifier) @variable
+
+[
+  (visibility_modifier)
+  (member_modifier)
+  (function_modifier)
+  (property_modifier)
+  (parameter_modifier)
+  (inheritance_modifier)
+  (mutation_modifier)
+] @keyword.modifier
+
+; Declarations
+[
+  "func"
+  "deinit"
+] @keyword.function
+
+[
+  (self_expression)
+  (super_expression)
+] @variable.builtin
+
+; Identifiers
+(type_identifier) @type
+
+[
+  "("
+  ")"
+  "["
+  "]"
+  "{"
+  "}"
+] @punctuation.bracket
+
+[
+  "."
+  ";"
+  ":"
+  ","
+] @punctuation.delimiter
+'''
