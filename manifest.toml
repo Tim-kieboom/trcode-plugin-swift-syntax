@@ -1,6 +1,6 @@
 id = "swift-syntax"
 name = "Swift"
-version = "0.0.1"
+version = "0.0.2"
 abi = "1.12"
 tags = ["syntax", "swift"]
 # A language and nothing else: no module of its own and no pane. The grammar is the file the
@@ -12,9 +12,13 @@ grammar = "swift.wasm"
 extensions = ["swift"]
 comment = "//"
 # The query is the grammar's own (queries/highlights.scm of https://github.com/alex-pinkus/tree-sitter-swift, 0.7.4 (171fa3b)).
-# The patterns are in the opposite order of the grammar's file: TerminalCode takes the first of two
-# patterns on the same text, and that file is written for the last (as Neovim and Zed take it).
+# The patterns are in the order TerminalCode needs: it takes the first of two patterns on the same
+# text. A grammar's file written for the last (as Neovim and Zed take it) is reversed.
 highlights = '''
+(call_expression
+  (_ rhs: (simple_identifier) @function.call)
+  (call_suffix))
+
 (type_arguments
   [
     "<"
@@ -149,7 +153,7 @@ highlights = '''
     ":"
   ] @keyword.conditional.ternary)
 
-"return" @keyword.return
+"return" @keyword.control
 
 (switch_entry
   (default_keyword) @keyword)
@@ -333,7 +337,7 @@ highlights = '''
 [
   "func"
   "deinit"
-] @keyword.function
+] @keyword
 
 [
   (self_expression)

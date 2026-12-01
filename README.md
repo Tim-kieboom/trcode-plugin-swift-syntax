@@ -24,14 +24,32 @@ The grammar and the query are those of [alex-pinkus/tree-sitter-swift](https://g
 git clone https://github.com/alex-pinkus/tree-sitter-swift && cd tree-sitter-swift
 git checkout 0.7.4
 tree-sitter generate
-# external scanner: remove the fprintf/exit on an out-of-memory calloc (src/scanner.c), which a Wasm grammar cannot call
+patch -p1 < the-patch-below.patch
 tree-sitter build --wasm -o swift.wasm
 ```
 
-The grammar has no generated parser in its repository, so `tree-sitter generate` is run first, and one change is made to `src/scanner.c` before building: the `fprintf(stderr, ...)` and `exit(1)` after a failed `calloc` in `tree_sitter_swift_external_scanner_create` are removed, because a WebAssembly grammar cannot call them (`tree-sitter build --wasm` refuses the module otherwise).
+The grammar is changed before it is built, with this patch to its sources:
+
+```diff
+diff --git a/src/scanner.c b/src/scanner.c
+index 6d53d68..e9dc86a 100644
+--- a/src/scanner.c
++++ b/src/scanner.c
+@@ -281,10 +281,6 @@ struct ScannerState {
+ 
+ void *tree_sitter_swift_external_scanner_create() {
+     void *payload = calloc(1, sizeof(struct ScannerState));
+-    if (!payload) {
+-        fprintf(stderr, "tree-sitter-swift: out of memory allocating scanner state\n");
+-        exit(1);
+-    }
+     return payload;
+ }
+```
 
 A new version of the grammar needs a new `version` in `manifest.toml` and a release (the module is the file the
-installer checks). The query is copied into the manifest with its patterns in the opposite order (TerminalCode takes the first of two patterns on the same text; the grammar's file is written for the last).
+installer checks). The query is copied into the manifest in the order TerminalCode needs (it takes the first of two patterns on the same text; a grammar's file written for the last is reversed).
+This plugin is made by `scripts/make_syntax_plugin.py` of [trcode-plugins](https://github.com/Tim-kieboom/trcode-plugins) from `syntax/swift.toml`.
 
 ## Licence
 
